@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AQUA-SCAN | AI Microplastic Optical Monitor</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #120d1e;
+            background-image: 
+                radial-gradient(circle at 10% 10%, rgba(255, 122, 0, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(0, 229, 255, 0.04) 0%, transparent 40%);
+            color: #e2e8f0;
+            font-family: 'Rajdhani', sans-serif;
+            padding: 16px 26px;
+            min-height: 100vh;
+        }
+        .top-accent-bar {
+            height: 3px;
+            width: 100%;
+            background: linear-gradient(90deg, #ff5722 0%, #ff9800 25%, #00e5ff 70%, #00ff66 100%);
+            border-radius: 2px;
+            margin-bottom: 18px;
+            box-shadow: 0 0 12px rgba(255, 152, 0, 0.4);
+        }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .brand-container { display: flex; align-items: center; gap: 14px; }
+        .logo-box {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, #ff8c00 0%, #ff5500 100%);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Orbitron', sans-serif; font-size: 22px; font-weight: 900; color: #120d1e;
+            box-shadow: 0 0 16px rgba(255, 140, 0, 0.35);
+        }
+        .brand-titles h1 {
+            font-family: 'Orbitron', sans-serif; font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #fba919;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .live-tag {
+            font-size: 11px; font-family: 'Orbitron', sans-serif; color: #00e5ff;
+            background: rgba(0, 229, 255, 0.12); border: 1px solid rgba(0, 229, 255, 0.3);
+            padding: 2px 8px; border-radius: 4px; display: inline-flex; align-items: center; gap: 5px;
+        }
+        .live-dot { width: 6px; height: 6px; background-color: #00e5ff; border-radius: 50%; animation: pulse-dot 1.5s infinite; }
+        @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .brand-titles p { font-size: 11px; letter-spacing: 2px; color: #8e83a7; font-weight: 600; text-transform: uppercase; }
+        
+        .header-actions { display: flex; gap: 12px; align-items: center; }
+        .meta-pill {
+            background: #1c152b; border: 1px solid #2d2244; border-radius: 10px; padding: 6px 14px; text-align: center;
+        }
+        .meta-pill span { font-size: 9px; font-family: 'Orbitron', sans-serif; color: #7b6f93; letter-spacing: 1.5px; display: block; }
+        .meta-pill p { font-family: 'Share Tech Mono', monospace; font-size: 14px; font-weight: 700; color: #00e5ff; }
+        
+        .dashboard-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+        .glass-card {
+            background: #1a1329; border: 1px solid #2d2244; border-radius: 14px; padding: 18px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); position: relative;
+        }
+        .card-header-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .card-title { font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 2px; color: #9c8fb9; text-transform: uppercase; font-weight: 700; }
+        .card-subtitle { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: #5d5377; }
+
+        .video-viewport {
+            width: 100%; background-color: #0d0817; border-radius: 10px; overflow: hidden;
+            border: 1px solid #382b54; position: relative;
+        }
+        .video-viewport img { width: 100%; height: auto; display: block; aspect-ratio: 16 / 9; object-fit: cover; }
+        .hud-recording {
+            position: absolute; top: 12px; left: 14px; background: rgba(18, 13, 30, 0.7);
+            border: 1px solid rgba(255, 77, 77, 0.4); padding: 3px 8px; border-radius: 4px;
+            font-family: 'Orbitron', sans-serif; font-size: 9px; color: #ff4d4d; display: flex; align-items: center; gap: 5px;
+        }
+        .hud-timestamp {
+            position: absolute; top: 12px; right: 14px; background: rgba(18, 13, 30, 0.7);
+            padding: 3px 8px; border-radius: 4px; font-family: 'Share Tech Mono', monospace; font-size: 11px; color: #9c8fb9;
+            border: 1px solid #2d2244;
+        }
+
+        .sub-video-strip { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-top: 14px; }
+        .sci-box { background: #150f22; border: 1px solid #281d3e; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: center; }
+        .sci-box span { font-size: 9px; font-family: 'Orbitron', sans-serif; color: #7b6f93; letter-spacing: 1px; display: block; }
+        .sci-box p { font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 700; margin-top: 4px; }
+
+        .primary-metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            height: 100%;
+        }
+        .metric-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 140px;
+        }
+        .huge-number { font-family: 'Orbitron', sans-serif; font-size: 40px; font-weight: 900; line-height: 1; margin: 8px 0; }
+        .delta-indicator { font-size: 11px; color: #8e83a7; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .risk-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .risk-badge {
+            font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 900; letter-spacing: 1.5px;
+            padding: 4px 14px; border-radius: 14px; background: #00ff7f; color: #120d1e;
+            box-shadow: 0 0 12px rgba(0, 255, 127, 0.35); text-transform: uppercase; transition: all 0.3s;
+        }
+        .gauge-track { width: 100%; height: 6px; background: #251b3a; border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
+        .gauge-bar { height: 100%; width: 15%; background: linear-gradient(90deg, #00ff7f 0%, #fba919 60%, #ff3b30 100%); border-radius: 4px; transition: width 0.4s; }
+        .gauge-labels { display: flex; justify-content: space-between; font-family: 'Orbitron', sans-serif; font-size: 8px; color: #63577d; }
+    </style>
+</head>
+<body>
+
+    <div class="top-accent-bar"></div>
+
+    <header>
+        <div class="brand-container">
+            <div class="logo-box">A</div>
+            <div class="brand-titles">
+                <h1>AQUA-SCAN <span class="live-tag"><span class="live-dot"></span> LIVE</span></h1>
+                <p>AI Microplastic Optical Monitor & Polymer Profiler</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <div class="meta-pill">
+                <span>Uptime</span>
+                <p id="uptime-clock">00:00:00</p>
+            </div>
+            <div class="meta-pill">
+                <span>WHO Status</span>
+                <p style="color: #00ff7f;" id="who-badge">COMPLIANT</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        <!-- Left Column: Video Feed & Supplementary Diagnostics -->
+        <div class="glass-card">
+            <div class="card-header-label">
+                <div class="card-title">Live Optical Spectrometry Feed</div>
+                <div class="card-subtitle">DROIDCAM · AI DETECTOR</div>
+            </div>
+            <div class="video-viewport">
+                <img id="liveStream" src="{{ url_for('video_feed') }}" alt="Optical Feed">
+                <div class="hud-recording"><span class="live-dot" style="background-color: #ff4d4d;"></span> REC ·</div>
+                <div class="hud-timestamp" id="hud-clock">00:00:00</div>
+            </div>
+            
+            <div class="sub-video-strip">
+                <div class="sci-box">
+                    <span>Est. Mass</span>
+                    <p style="color: #00ff7f;" id="mass-val">0.0 µg/L</p>
+                </div>
+                <div class="sci-box">
+                    <div class="risk-row">
+                        <span style="display:inline;">Water Risk</span>
+                        <div class="risk-badge" id="risk-badge">SAFE</div>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-bar" id="gauge-bar"></div>
+                    </div>
+                    <div class="gauge-labels">
+                        <span>SAFE</span>
+                        <span>MODERATE</span>
+                        <span>CRITICAL</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: 4 Key Featured Parameters -->
+        <div class="primary-metrics-grid">
+            <!-- 1. Microplastic Particle Count -->
+            <div class="glass-card metric-card">
+                <div class="card-title">Microplastics Detected</div>
+                <div class="huge-number" style="color: #fba919;" id="particle-count">0</div>
+                <div class="delta-indicator">Vision Inference</div>
+            </div>
+
+            <!-- 2. Water Quality Index (WQI) -->
+            <div class="glass-card metric-card">
+                <div class="card-title">Water Quality Index</div>
+                <div class="huge-number" style="color: #00ff7f;" id="wqi-val">98/100</div>
+                <div class="delta-indicator">Overall Index</div>
+            </div>
+
+            <!-- 3. Turbidity Value -->
+            <div class="glass-card metric-card">
+                <div class="card-title">Turbidity Value</div>
+                <div class="huge-number" style="color: #00e5ff;" id="turb-val">1%</div>
+                <div class="delta-indicator">Probe Telemetry</div>
+            </div>
+
+            <!-- 4. TDS Level -->
+            <div class="glass-card metric-card">
+                <div class="card-title">TDS Level</div>
+                <div class="huge-number" style="color: #ff7a00;" id="tds-val">1 ppm</div>
+                <div class="delta-indicator">ESP32 Sensor</div>
+            </div>
+
+            <div style="display: none;" id="risk-numeric">0</div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+
+        let secondsElapsed = 0;
+        setInterval(() => {
+            secondsElapsed++;
+            const hrs = String(Math.floor(secondsElapsed / 3600)).padStart(2, '0');
+            const mins = String(Math.floor((secondsElapsed % 3600) / 60)).padStart(2, '0');
+            const secs = String(secondsElapsed % 60).padStart(2, '0');
+            document.getElementById('uptime-clock').innerText = `${hrs}:${mins}:${secs}`;
+            document.getElementById('hud-clock').innerText = `${hrs}:${mins}:${secs}`;
+        }, 1000);
+
+        socket.on('stats_update', function(data) {
+            if (document.getElementById('turb-val')) {
+                document.getElementById('turb-val').innerText = `${data.turbidity}%`;
+            }
+            if (document.getElementById('tds-val')) {
+                document.getElementById('tds-val').innerText = `${data.tds} ppm`;
+            }
+            if (document.getElementById('particle-count')) {
+                document.getElementById('particle-count').innerText = data.count;
+            }
+            if (document.getElementById('risk-numeric')) {
+                document.getElementById('risk-numeric').innerText = data.count;
+            }
+            if (document.getElementById('mass-val')) {
+                document.getElementById('mass-val').innerText = `${data.mass_ug_l} µg/L`;
+            }
+            if (document.getElementById('wqi-val')) {
+                document.getElementById('wqi-val').innerText = `${data.wqi_score}/100`;
+            }
+            if (document.getElementById('who-badge')) {
+                document.getElementById('who-badge').innerText = data.who_status;
+            }
+
+            const badge = document.getElementById('risk-badge');
+            const gaugeBar = document.getElementById('gauge-bar');
+            if (badge && gaugeBar) {
+                badge.innerText = data.risk_level;
+
+                if (data.risk_level === 'SAFE') {
+                    badge.style.background = '#00ff7f'; badge.style.color = '#120d1e';
+                    gaugeBar.style.width = '15%';
+                } else if (data.risk_level === 'MODERATE') {
+                    badge.style.background = '#fba919'; badge.style.color = '#120d1e';
+                    gaugeBar.style.width = '55%';
+                } else {
+                    badge.style.background = '#ff3b30'; badge.style.color = '#fff';
+                    gaugeBar.style.width = '95%';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

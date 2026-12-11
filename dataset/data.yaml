@@ -1,0 +1,6 @@
+path: C:\Users\sandi\Downloads\Microplastic_Detector\8 Complete SRC\Micro_Plastic_Detector\Hardware\Microplastic_detection_system\dataset
+train: train/images
+val: valid/images
+nc: 1
+names:
+- microplastic
